@@ -20,7 +20,9 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Jwt:SigningKey"] = "test-signing-key-with-at-least-32-bytes"
+                ["Jwt:SigningKey"] = "test-signing-key-with-at-least-32-bytes",
+                ["PasswordReset:FrontendUrl"] =
+                    "https://frontend.goodfood.test/reset-password"
             });
         });
 

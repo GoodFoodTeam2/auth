@@ -1,7 +1,10 @@
+using System.Net.Mail;
 using GoodFood.Auth.Api.Data;
+using GoodFood.Auth.Api.Email;
 using GoodFood.Auth.Api.Models;
 using GoodFood.Auth.Api.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -31,7 +34,38 @@ builder.Services
         options.Password.RequireUppercase = false;
     })
     .AddRoles<IdentityRole<Guid>>()
-    .AddEntityFrameworkStores<AuthDbContext>();
+    .AddEntityFrameworkStores<AuthDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddDataProtection();
+
+builder.Services
+    .AddOptions<PasswordResetOptions>()
+    .Bind(builder.Configuration.GetSection(PasswordResetOptions.SectionName))
+    .Validate(options => Uri.TryCreate(
+            options.FrontendUrl,
+            UriKind.Absolute,
+            out _),
+        "PasswordReset:FrontendUrl must be an absolute URL.")
+    .Validate(options => options.TokenLifetimeMinutes > 0,
+        "PasswordReset:TokenLifetimeMinutes must be positive.");
+
+builder.Services
+    .AddOptions<SmtpOptions>()
+    .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Host),
+        "Smtp:Host is required.")
+    .Validate(options => options.Port is > 0 and <= 65535,
+        "Smtp:Port must be valid.")
+    .Validate(options => MailAddress.TryCreate(options.FromAddress, out _),
+        "Smtp:FromAddress must be a valid email address.");
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+{
+    var lifetimeMinutes = builder.Configuration.GetValue<int>(
+        "PasswordReset:TokenLifetimeMinutes");
+    options.TokenLifespan = TimeSpan.FromMinutes(lifetimeMinutes);
+});
 
 builder.Services
     .AddOptions<JwtOptions>()
@@ -78,6 +112,7 @@ builder.Services
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
 builder.Services.AddControllers();
 
 var app = builder.Build();

@@ -30,14 +30,14 @@ locale forte qui ne sera pas versionnée :
 Copy-Item .env.example .env
 ```
 
-Démarrer ensuite SQL Server :
+Démarrer ensuite SQL Server et Mailpit :
 
 ```powershell
-docker compose up -d sqlserver
+docker compose up -d sqlserver mailpit
 ```
 
 La base écoute par défaut sur `localhost:1433`. Le port peut être modifié dans
-`.env`.
+`.env`. L'interface Mailpit est disponible sur `http://localhost:8025`.
 
 Configurer la connexion de l'API dans la session de terminal, en utilisant le
 mot de passe défini dans `.env` :
@@ -59,6 +59,13 @@ Configurer aussi une clé de signature JWT d'au moins 32 caractères :
 
 ```powershell
 $env:Jwt__SigningKey = "<cle-locale-aleatoire-d-au-moins-32-caracteres>"
+```
+
+Configurer enfin l'URL du frontend chargée de recevoir le lien de
+réinitialisation :
+
+```powershell
+$env:PasswordReset__FrontendUrl = "<url-frontend>/reset-password"
 ```
 
 ## Compiler et tester

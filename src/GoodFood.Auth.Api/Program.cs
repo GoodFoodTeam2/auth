@@ -77,6 +77,7 @@ builder.Services
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<SessionService>();
 builder.Services.AddControllers();
 
 var app = builder.Build();

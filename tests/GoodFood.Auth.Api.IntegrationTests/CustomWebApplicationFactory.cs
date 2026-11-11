@@ -1,6 +1,8 @@
 using GoodFood.Auth.Api.Data;
+using GoodFood.Auth.Api.Email;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -13,6 +15,10 @@ namespace GoodFood.Auth.Api.IntegrationTests;
 public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"GoodFoodAuthTests-{Guid.NewGuid()}";
+
+    public TestTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
+
+    public FakePasswordResetEmailSender EmailSender { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -32,9 +38,16 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<DbContextOptions<AuthDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AuthDbContext>>();
+            services.RemoveAll<TimeProvider>();
+            services.RemoveAll<IPasswordResetEmailSender>();
+            services.RemoveAll<IDataProtectionProvider>();
 
             services.AddDbContext<AuthDbContext>(options =>
                 options.UseInMemoryDatabase(_databaseName));
+            services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<IPasswordResetEmailSender>(EmailSender);
+            services.AddSingleton<IDataProtectionProvider>(
+                new EphemeralDataProtectionProvider());
         });
     }
 }

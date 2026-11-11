@@ -55,6 +55,12 @@ dotnet ef database update --project src/GoodFood.Auth.Api
 La variable d'environnement doit également être présente lors du démarrage de
 l'API.
 
+Configurer aussi une clé de signature JWT d'au moins 32 caractères :
+
+```powershell
+$env:Jwt__SigningKey = "<cle-locale-aleatoire-d-au-moins-32-caracteres>"
+```
+
 ## Compiler et tester
 
 ```powershell

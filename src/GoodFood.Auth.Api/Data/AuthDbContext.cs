@@ -9,6 +9,8 @@ public sealed class AuthDbContext(
     DbContextOptions<AuthDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -22,6 +24,25 @@ public sealed class AuthDbContext(
             user.Property(value => value.LastName)
                 .HasMaxLength(100)
                 .IsRequired();
+        });
+
+        builder.Entity<RefreshSession>(session =>
+        {
+            session.HasKey(value => value.Id);
+
+            session.Property(value => value.TokenHash)
+                .HasMaxLength(64)
+                .IsRequired();
+
+            session.HasIndex(value => value.TokenHash)
+                .IsUnique();
+
+            session.HasIndex(value => value.UserId);
+
+            session.HasOne(value => value.User)
+                .WithMany()
+                .HasForeignKey(value => value.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

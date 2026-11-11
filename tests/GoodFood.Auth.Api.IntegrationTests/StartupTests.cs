@@ -1,14 +1,13 @@
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GoodFood.Auth.Api.IntegrationTests;
 
-public sealed class StartupTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class StartupTests : IClassFixture<CustomWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly CustomWebApplicationFactory _factory;
 
-    public StartupTests(WebApplicationFactory<Program> factory)
+    public StartupTests(CustomWebApplicationFactory factory)
     {
         _factory = factory;
     }

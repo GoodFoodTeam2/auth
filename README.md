@@ -37,7 +37,23 @@ docker compose up -d sqlserver
 ```
 
 La base écoute par défaut sur `localhost:1433`. Le port peut être modifié dans
-`.env`. La connexion de l'API à cette base sera ajoutée avec l'US-01.
+`.env`.
+
+Configurer la connexion de l'API dans la session de terminal, en utilisant le
+mot de passe défini dans `.env` :
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=GoodFoodAuth;User Id=sa;Password=<mot-de-passe-local>;TrustServerCertificate=True"
+```
+
+Appliquer ensuite manuellement les migrations :
+
+```powershell
+dotnet ef database update --project src/GoodFood.Auth.Api
+```
+
+La variable d'environnement doit également être présente lors du démarrage de
+l'API.
 
 ## Compiler et tester
 

@@ -2,9 +2,62 @@
 
 Serveur d'authentification du POC GoodFood.
 
-Le projet sera développé progressivement, une User Story à la fois. Le socle
-technique retenu est ASP.NET Core sur .NET 10, ASP.NET Core Identity,
-Entity Framework Core et SQL Server.
+Le projet est développé progressivement, une User Story à la fois.
+
+## Socle technique
+
+- ASP.NET Core sur .NET 10.
+- ASP.NET Core Identity et Entity Framework Core.
+- SQL Server 2022 Developer dans Docker.
+- JWT signés avec HMAC ; les secrets resteront hors du dépôt.
+- xUnit et `WebApplicationFactory` pour les tests d'intégration.
+
+Le dépôt contient volontairement une seule API et un seul projet de tests. Les
+fonctionnalités d'inscription, de session et d'autorisation seront ajoutées sur
+leurs branches respectives.
+
+## Prérequis
+
+- SDK .NET 10.
+- Docker avec Docker Compose.
+
+## Préparer SQL Server
+
+Copier le fichier d'exemple, puis remplacer le mot de passe par une valeur
+locale forte qui ne sera pas versionnée :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Démarrer ensuite SQL Server :
+
+```powershell
+docker compose up -d sqlserver
+```
+
+La base écoute par défaut sur `localhost:1433`. Le port peut être modifié dans
+`.env`. La connexion de l'API à cette base sera ajoutée avec l'US-01.
+
+## Compiler et tester
+
+```powershell
+dotnet restore GoodFood.Auth.sln
+dotnet build GoodFood.Auth.sln --no-restore
+dotnet test GoodFood.Auth.sln --no-build --no-restore
+```
+
+## Décisions fonctionnelles validées
+
+- Les inscriptions publiques créent uniquement des comptes `Client`.
+- Un compte possède un seul rôle parmi `Client`, `Franchise`, `Admin` et
+  `InternalService`.
+- Un franchisé est associé à un restaurant par un GUID fourni dans le JWT.
+- Le premier compte administrateur sera créé manuellement.
+- `InternalService` est seulement défini comme rôle dans le POC ; aucun flux
+  machine-to-machine n'est prévu pour l'instant.
+- Mailpit sera utilisé pour tester la réinitialisation du mot de passe dans
+  l'US-03.
 
 ## Branches
 
@@ -12,5 +65,5 @@ Entity Framework Core et SQL Server.
 - `chore/project-bootstrap` : initialisation commune du dépôt.
 - une branche dédiée sera ensuite utilisée pour chaque User Story.
 
-Les instructions de démarrage seront complétées sur la branche
-`chore/project-bootstrap`.
+La branche d'initialisation n'est pas destinée à recevoir les développements
+fonctionnels des User Stories.

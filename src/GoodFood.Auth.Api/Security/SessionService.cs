@@ -74,9 +74,14 @@ public sealed class SessionService(
         CancellationToken cancellationToken)
     {
         var roles = await userManager.GetRolesAsync(user);
-        var role = roles.SingleOrDefault()
-            ?? throw new InvalidOperationException(
+
+        if (roles.Count != 1)
+        {
+            throw new InvalidOperationException(
                 $"User '{user.Id}' must have exactly one role.");
+        }
+
+        var role = roles[0];
         var accessToken = tokenService.CreateAccessToken(user, role);
         var refreshToken = tokenService.CreateRefreshToken();
 

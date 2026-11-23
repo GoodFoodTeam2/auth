@@ -11,18 +11,24 @@ public static class IdentityDataSeeder
         var roleManager = scope.ServiceProvider
             .GetRequiredService<RoleManager<IdentityRole<Guid>>>();
 
-        if (await roleManager.RoleExistsAsync(AppRoles.Client))
+        foreach (var roleName in AppRoles.All)
         {
-            return;
-        }
+            if (await roleManager.RoleExistsAsync(roleName))
+            {
+                continue;
+            }
 
-        var result = await roleManager.CreateAsync(
-            new IdentityRole<Guid>(AppRoles.Client));
+            var result = await roleManager.CreateAsync(
+                new IdentityRole<Guid>(roleName));
 
-        if (!result.Succeeded)
-        {
-            var errors = string.Join(", ", result.Errors.Select(error => error.Description));
-            throw new InvalidOperationException($"Unable to create the Client role: {errors}");
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(
+                    ", ",
+                    result.Errors.Select(error => error.Description));
+                throw new InvalidOperationException(
+                    $"Unable to create the '{roleName}' role: {errors}");
+            }
         }
     }
 }

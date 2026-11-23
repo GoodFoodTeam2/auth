@@ -105,14 +105,16 @@ builder.Services
                 Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
             ClockSkew = TimeSpan.Zero,
             NameClaimType = "sub",
-            RoleClaimType = "role"
+            RoleClaimType = AppClaims.Role
         };
     });
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<UserRoleService>();
 builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
+builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 
 var app = builder.Build();

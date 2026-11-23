@@ -26,8 +26,27 @@ public sealed class TokenService(
             new(JwtRegisteredClaimNames.GivenName, user.FirstName),
             new(JwtRegisteredClaimNames.FamilyName, user.LastName),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new("role", role)
+            new(AppClaims.Role, role)
         };
+
+        if (role == AppRoles.Franchise)
+        {
+            if (user.RestaurantId is null)
+            {
+                throw new InvalidOperationException(
+                    $"Franchise user '{user.Id}' must be associated with a restaurant.");
+            }
+
+            claims.Add(new Claim(
+                AppClaims.RestaurantId,
+                user.RestaurantId.Value.ToString()));
+        }
+        else if (user.RestaurantId is not null)
+        {
+            throw new InvalidOperationException(
+                $"User '{user.Id}' cannot have a restaurant without the Franchise role.");
+        }
+
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey)),
             SecurityAlgorithms.HmacSha256);

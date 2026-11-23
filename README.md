@@ -88,6 +88,17 @@ dotnet test GoodFood.Auth.sln --no-build --no-restore
 - Mailpit sera utilisé pour tester la réinitialisation du mot de passe dans
   l'US-03.
 
+## Contrat d'autorisation JWT
+
+La Gateway et les microservices valident la signature HMAC, l'issuer
+`GoodFood.Auth` et l'audience `GoodFood.Services`.
+
+Chaque JWT contient le claim `role`. Un compte `Franchise` contient également
+un claim `restaurant_id` au format GUID. Le service métier propriétaire d'une
+ressource restaurant reste responsable de vérifier que son identifiant
+correspond à ce claim. Le service Auth ne vérifie pas l'existence du restaurant
+et n'accède pas à la base de données du microservice Restaurant.
+
 ## Branches
 
 - `develop` : branche d'intégration.

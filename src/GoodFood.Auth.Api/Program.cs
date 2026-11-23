@@ -105,7 +105,7 @@ builder.Services
                 Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
             ClockSkew = TimeSpan.Zero,
             NameClaimType = "sub",
-            RoleClaimType = "role"
+            RoleClaimType = AppClaims.Role
         };
     });
 

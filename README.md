@@ -99,6 +99,32 @@ ressource restaurant reste responsable de vérifier que son identifiant
 correspond à ce claim. Le service Auth ne vérifie pas l'existence du restaurant
 et n'accède pas à la base de données du microservice Restaurant.
 
+## Créer manuellement le premier administrateur
+
+Inscrire d'abord le compte avec `POST /api/auth/register`, puis exécuter le
+script suivant dans la base `GoodFoodAuth` en remplaçant l'adresse email :
+
+```sql
+DECLARE @NormalizedEmail nvarchar(256) = UPPER(N'admin@goodfood.fr');
+DECLARE @UserId uniqueidentifier = (
+    SELECT Id FROM AspNetUsers WHERE NormalizedEmail = @NormalizedEmail
+);
+DECLARE @AdminRoleId uniqueidentifier = (
+    SELECT Id FROM AspNetRoles WHERE NormalizedName = N'ADMIN'
+);
+
+DELETE FROM AspNetUserRoles WHERE UserId = @UserId;
+INSERT INTO AspNetUserRoles (UserId, RoleId) VALUES (@UserId, @AdminRoleId);
+UPDATE AspNetUsers SET RestaurantId = NULL WHERE Id = @UserId;
+UPDATE RefreshSessions
+SET RevokedAtUtc = SYSDATETIMEOFFSET()
+WHERE UserId = @UserId AND RevokedAtUtc IS NULL;
+```
+
+Le compte pourra ensuite se connecter normalement et recevra le rôle `Admin`
+dans son JWT. Aucun compte administrateur ni mot de passe n'est stocké dans le
+dépôt.
+
 ## Branches
 
 - `develop` : branche d'intégration.

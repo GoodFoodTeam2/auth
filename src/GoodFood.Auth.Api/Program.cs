@@ -112,7 +112,9 @@ builder.Services
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<UserRoleService>();
 builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
+builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 
 var app = builder.Build();

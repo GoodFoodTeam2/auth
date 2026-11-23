@@ -6,5 +6,3 @@ public sealed record RegisterResponse(
     string FirstName,
     string LastName,
     RoleResponse Role);
-
-public sealed record RoleResponse(string Name);

@@ -1,7 +1,14 @@
+using System.Net.Mail;
 using GoodFood.Auth.Api.Data;
+using GoodFood.Auth.Api.Email;
 using GoodFood.Auth.Api.Models;
+using GoodFood.Auth.Api.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,14 +34,92 @@ builder.Services
         options.Password.RequireUppercase = false;
     })
     .AddRoles<IdentityRole<Guid>>()
-    .AddEntityFrameworkStores<AuthDbContext>();
+    .AddEntityFrameworkStores<AuthDbContext>()
+    .AddDefaultTokenProviders();
 
+builder.Services.AddDataProtection();
+
+builder.Services
+    .AddOptions<PasswordResetOptions>()
+    .Bind(builder.Configuration.GetSection(PasswordResetOptions.SectionName))
+    .Validate(options => Uri.TryCreate(
+            options.FrontendUrl,
+            UriKind.Absolute,
+            out _),
+        "PasswordReset:FrontendUrl must be an absolute URL.")
+    .Validate(options => options.TokenLifetimeMinutes > 0,
+        "PasswordReset:TokenLifetimeMinutes must be positive.");
+
+builder.Services
+    .AddOptions<SmtpOptions>()
+    .Bind(builder.Configuration.GetSection(SmtpOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Host),
+        "Smtp:Host is required.")
+    .Validate(options => options.Port is > 0 and <= 65535,
+        "Smtp:Port must be valid.")
+    .Validate(options => MailAddress.TryCreate(options.FromAddress, out _),
+        "Smtp:FromAddress must be a valid email address.");
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+{
+    var lifetimeMinutes = builder.Configuration.GetValue<int>(
+        "PasswordReset:TokenLifetimeMinutes");
+    options.TokenLifespan = TimeSpan.FromMinutes(lifetimeMinutes);
+});
+
+builder.Services
+    .AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer),
+        "Jwt:Issuer is required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Audience),
+        "Jwt:Audience is required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.SigningKey)
+            && Encoding.UTF8.GetByteCount(options.SigningKey) >= 32,
+        "Jwt:SigningKey must contain at least 32 bytes.")
+    .Validate(options => options.AccessTokenLifetimeMinutes > 0,
+        "Jwt:AccessTokenLifetimeMinutes must be positive.")
+    .Validate(options => options.RefreshTokenLifetimeDays > 0,
+        "Jwt:RefreshTokenLifetimeDays must be positive.")
+    .ValidateOnStart();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        var jwtOptions = builder.Configuration
+            .GetSection(JwtOptions.SectionName)
+            .Get<JwtOptions>()
+            ?? throw new InvalidOperationException("JWT configuration is missing.");
+
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = "sub",
+            RoleClaimType = "role"
+        };
+    });
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
 builder.Services.AddControllers();
 
 var app = builder.Build();
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

@@ -21,7 +21,7 @@ leurs branches respectives.
 - SDK .NET 10.
 - Docker avec Docker Compose.
 
-## Préparer SQL Server
+## Démarrer avec Docker
 
 Copier le fichier d'exemple, puis remplacer le mot de passe par une valeur
 locale forte qui ne sera pas versionnée :
@@ -30,14 +30,35 @@ locale forte qui ne sera pas versionnée :
 Copy-Item .env.example .env
 ```
 
-Démarrer ensuite SQL Server et Mailpit :
+Démarrer ensuite l'API, SQL Server et Mailpit :
+
+```powershell
+docker compose up -d --build
+```
+
+L'API est disponible sur `http://localhost:5001` et Swagger sur
+`http://localhost:5001/swagger`. La base écoute sur `localhost:1433` et
+l'interface Mailpit sur `http://localhost:8025`. Ces ports peuvent être
+modifiés dans `.env`.
+
+Au démarrage Docker, l'API attend que SQL Server soit prêt, applique les
+migrations et initialise les rôles. Les données SQL Server et les clés de
+protection des jetons de réinitialisation sont conservées dans des volumes
+Docker.
+
+Arrêter les conteneurs sans supprimer leurs données :
+
+```powershell
+docker compose down
+```
+
+## Démarrer sans Docker
+
+Démarrer uniquement SQL Server et Mailpit :
 
 ```powershell
 docker compose up -d sqlserver mailpit
 ```
-
-La base écoute par défaut sur `localhost:1433`. Le port peut être modifié dans
-`.env`. L'interface Mailpit est disponible sur `http://localhost:8025`.
 
 Configurer la connexion de l'API dans la session de terminal, en utilisant le
 mot de passe défini dans `.env` :

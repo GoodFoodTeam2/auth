@@ -158,6 +158,13 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+if (builder.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
+
 await IdentityDataSeeder.SeedAsync(app.Services);
 
 app.Run();

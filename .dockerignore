@@ -1,0 +1,13 @@
+.git
+.github
+.vs
+.idea
+**/bin
+**/obj
+TestResults
+coverage
+.env
+.env.*
+!.env.example
+*.user
+*.suo

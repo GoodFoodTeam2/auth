@@ -100,8 +100,10 @@ dotnet test GoodFood.Auth.sln --no-build --no-restore
 ## Décisions fonctionnelles validées
 
 - Les inscriptions publiques créent uniquement des comptes `Client`.
-- Un compte possède un seul rôle parmi `Client`, `Franchise`, `Admin` et
-  `InternalService`.
+- Un compte possède un seul rôle parmi `Client`, `Franchise`, `Admin`,
+  `Courier` et `InternalService`.
+- `Courier` désigne un livreur (microservice Livraison) : attribué par un
+  administrateur, sans restaurant associé.
 - Un franchisé est associé à un restaurant par un GUID fourni dans le JWT.
 - Le premier compte administrateur sera créé manuellement.
 - `InternalService` est seulement défini comme rôle dans le POC ; aucun flux

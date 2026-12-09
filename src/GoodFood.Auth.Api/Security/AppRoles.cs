@@ -10,9 +10,14 @@ public static class AppRoles
 
     public const string InternalService = "InternalService";
 
+    /// <summary>
+    /// Livreur : prend en charge les livraisons et envoie sa position (microservice Livraison).
+    /// </summary>
+    public const string Courier = "Courier";
+
     public static IReadOnlyCollection<string> All { get; } =
-        [Client, Franchise, Admin, InternalService];
+        [Client, Franchise, Admin, InternalService, Courier];
 
     public static IReadOnlyCollection<string> UserAssignable { get; } =
-        [Client, Franchise, Admin];
+        [Client, Franchise, Admin, Courier];
 }

@@ -105,6 +105,48 @@ public sealed class RoleAuthorizationTests(
     }
 
     [Fact]
+    public async Task Administrator_assigns_courier_without_restaurant()
+    {
+        var administrator = await CreateAdministratorAsync("assign-courier");
+        using var client = administrator.Client;
+        var targetEmail = UniqueEmail("courier-target");
+        var target = await RegisterAsync(client, targetEmail);
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/admin/users/{target.Id}/role",
+            RoleRequest(AppRoles.Courier));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<AssignRoleResponse>();
+        Assert.NotNull(body);
+        Assert.Equal(AppRoles.Courier, body.Role.Name);
+        Assert.Null(body.RestaurantId);
+
+        var session = await LoginAsync(client, targetEmail);
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(session.AccessToken);
+        Assert.Equal(
+            AppRoles.Courier,
+            jwt.Claims.Single(claim => claim.Type == AppClaims.Role).Value);
+        Assert.DoesNotContain(
+            jwt.Claims,
+            claim => claim.Type == AppClaims.RestaurantId);
+    }
+
+    [Fact]
+    public async Task Courier_cannot_be_associated_with_a_restaurant()
+    {
+        var administrator = await CreateAdministratorAsync("courier-restaurant");
+        using var client = administrator.Client;
+        var target = await RegisterAsync(client, UniqueEmail("courier-restaurant-target"));
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/admin/users/{target.Id}/role",
+            RoleRequest(AppRoles.Courier, Guid.NewGuid()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Assigning_client_removes_the_restaurant_claim()
     {
         var administrator = await CreateAdministratorAsync("remove-restaurant");

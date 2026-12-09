@@ -18,6 +18,13 @@ services:
       - "${API_PORT:-5001}:8080"
     volumes:
       - api-data-protection:/home/app/.aspnet/DataProtection-Keys
+    networks:
+      default:
+      # Réseau partagé avec l'API Gateway (repo gateway) : Kong joint l'API sous ce nom,
+      # sur le port interne du conteneur (8080).
+      goodfood:
+        aliases:
+          - auth
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -55,3 +62,9 @@ services:
 volumes:
   api-data-protection:
   sqlserver-data:
+
+# Réseau partagé par les microservices et Kong, déclaré sous le même nom dans chaque repo :
+# créé par le premier projet démarré, quel qu'il soit.
+networks:
+  goodfood:
+    name: goodfood

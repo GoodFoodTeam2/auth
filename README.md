@@ -125,7 +125,15 @@ et n'accède pas à la base de données du microservice Restaurant.
 ## Créer manuellement le premier administrateur
 
 Inscrire d'abord le compte avec `POST /api/auth/register`, puis exécuter le
-script suivant dans la base `GoodFoodAuth` en remplaçant l'adresse email :
+script suivant dans la base `GoodFoodAuth` en remplaçant l'adresse email. Avec
+`sqlcmd`, ajouter l'option `-I` (`QUOTED_IDENTIFIER`), sans laquelle SQL Server refuse
+la mise à jour de `RefreshSessions` et annule tout le script :
+
+```bash
+docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -C -I \
+  -S localhost -U sa -P "<SQLSERVER_SA_PASSWORD>" -d GoodFoodAuth -Q "<script>"
+```
+
 
 ```sql
 DECLARE @NormalizedEmail nvarchar(256) = UPPER(N'admin@goodfood.fr');

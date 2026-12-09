@@ -27,8 +27,15 @@ ENV PATH="$PATH:/usr/share/dotnet"
 WORKDIR /src
 
 COPY ["src/GoodFood.Auth.Api/GoodFood.Auth.Api.csproj", "src/GoodFood.Auth.Api/"]
-RUN dotnet restore "src/GoodFood.Auth.Api/GoodFood.Auth.Api.csproj" \
-    --runtime linux-musl-x64
+# Architecture de l'image cible (BuildKit) : x64 sur un PC / serveur Intel ou AMD, arm64 sur un
+# Mac Apple Silicon. Sous Rosetta, un binaire musl x64 ne démarre pas.
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+        arm64) echo linux-musl-arm64 ;; \
+        *) echo linux-musl-x64 ;; \
+    esac > /tmp/dotnet-rid \
+    && dotnet restore "src/GoodFood.Auth.Api/GoodFood.Auth.Api.csproj" \
+        --runtime "$(cat /tmp/dotnet-rid)"
 
 COPY . .
 WORKDIR /src/src/GoodFood.Auth.Api
@@ -36,7 +43,7 @@ RUN dotnet publish "GoodFood.Auth.Api.csproj" \
     --configuration Release \
     --output /app/publish \
     --no-restore \
-    --runtime linux-musl-x64 \
+    --runtime "$(cat /tmp/dotnet-rid)" \
     --self-contained true \
     /p:UseAppHost=true
 

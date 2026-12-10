@@ -97,6 +97,17 @@ dotnet build GoodFood.Auth.sln --no-restore
 dotnet test GoodFood.Auth.sln --no-build --no-restore
 ```
 
+## Santé et résilience (SCRUM-126)
+
+- `GET /v1/health`, sans jeton : `200` `{"status":"up","database":"up"}`, ou `503` si SQL
+  Server ne répond pas en 2 s. Kong l'interroge toutes les 5 s et écarte l'Auth après 3 échecs
+  (`503` immédiat) jusqu'à 2 succès. Via Kong : `http://localhost:8000/auth/v1/health`.
+- Envoi de l'e-mail de réinitialisation abandonné après 5 s (`Smtp__TimeoutSeconds`) : un
+  serveur SMTP figé ne bloque plus la requête jusqu'au délai de Kong (10 s). L'échec est
+  journalisé et la réponse reste `202`, comme pour une adresse inconnue.
+- Arrêt propre sur `SIGTERM` (natif dans ASP.NET Core). Jetons sans état ; clés de
+  Data Protection sur un volume : à partager (volume ou base) avant de lancer plusieurs instances.
+
 ## Décisions fonctionnelles validées
 
 - Les inscriptions publiques créent uniquement des comptes `Client`.

@@ -52,6 +52,17 @@ public sealed class SmtpPasswordResetEmailSender(
             UseDefaultCredentials = false
         };
 
-        await smtpClient.SendMailAsync(message, cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(_smtpOptions.TimeoutSeconds));
+        try
+        {
+            await smtpClient.SendMailAsync(message, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Délai dépassé : traité comme un échec d'envoi (journalisé, réponse inchangée)
+            throw new SmtpException(
+                $"Serveur SMTP sans réponse après {_smtpOptions.TimeoutSeconds} s.");
+        }
     }
 }

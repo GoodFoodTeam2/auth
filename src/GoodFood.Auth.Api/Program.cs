@@ -59,7 +59,9 @@ builder.Services
     .Validate(options => options.Port is > 0 and <= 65535,
         "Smtp:Port must be valid.")
     .Validate(options => MailAddress.TryCreate(options.FromAddress, out _),
-        "Smtp:FromAddress must be a valid email address.");
+        "Smtp:FromAddress must be a valid email address.")
+    .Validate(options => options.TimeoutSeconds > 0,
+        "Smtp:TimeoutSeconds must be positive.");
 
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
 {

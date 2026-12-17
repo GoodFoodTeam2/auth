@@ -13,8 +13,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
+  packages: write
 
 jobs:
   deploy:
@@ -24,3 +24,5 @@ jobs:
     with:
       service: auth
       ref: ${{ github.sha }}
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

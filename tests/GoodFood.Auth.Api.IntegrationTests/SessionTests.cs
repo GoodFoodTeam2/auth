@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -170,6 +170,42 @@ public sealed class SessionTests(
         Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, revokedRefresh.StatusCode);
         Assert.Equal(HttpStatusCode.OK, activeRefresh.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_and_refresh_reject_an_unknown_token()
+    {
+        using var client = factory.CreateClient();
+        var unknown = "jeton-inconnu-" + Guid.NewGuid().ToString("N");
+
+        var logout = await client.PostAsJsonAsync(
+            "/api/auth/logout",
+            new LogoutRequest { RefreshToken = unknown });
+        var refresh = await client.PostAsJsonAsync(
+            "/api/auth/refresh",
+            new RefreshTokenRequest { RefreshToken = unknown });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, logout.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_twice_rejects_the_second_call()
+    {
+        using var client = factory.CreateClient();
+        var email = UniqueEmail("logout-twice");
+        const string password = "ValidPassword123";
+        await RegisterAsync(client, email, password);
+        var login = await LoginAsync(client, email, password);
+        var tokens = await login.Content.ReadFromJsonAsync<TokenResponse>();
+        Assert.NotNull(tokens);
+        var request = new LogoutRequest { RefreshToken = tokens.RefreshToken };
+
+        var first = await client.PostAsJsonAsync("/api/auth/logout", request);
+        var second = await client.PostAsJsonAsync("/api/auth/logout", request);
+
+        Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, second.StatusCode);
     }
 
     [Fact]

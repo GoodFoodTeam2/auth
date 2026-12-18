@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using GoodFood.Auth.Api.Contracts;
@@ -105,6 +105,96 @@ public sealed class PasswordResetTests(
             });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reset_password_rejects_an_unknown_account()
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/reset-password",
+            new ResetPasswordRequest
+            {
+                Email = UniqueEmail("unknown-reset"),
+                Token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes("any-token")),
+                NewPassword = "NewPassword456"
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Token", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Reset_password_rejects_a_token_that_is_not_base64()
+    {
+        using var client = factory.CreateClient();
+        var email = UniqueEmail("malformed-reset");
+        await RegisterAsync(client, email, "ValidPassword123");
+
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/reset-password",
+            new ResetPasswordRequest
+            {
+                Email = email,
+                Token = "!!! pas un jeton !!!",
+                NewPassword = "NewPassword456"
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reset_password_rejects_a_weak_password_and_keeps_the_old_one()
+    {
+        using var client = factory.CreateClient();
+        var email = UniqueEmail("weak-reset");
+        const string password = "ValidPassword123";
+        await RegisterAsync(client, email, password);
+        await client.PostAsJsonAsync(
+            "/api/auth/forgot-password",
+            new ForgotPasswordRequest { Email = email });
+        var resetEmail = factory.EmailSender.Messages.Single(
+            message => message.Email == email);
+
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/reset-password",
+            new ResetPasswordRequest
+            {
+                Email = email,
+                Token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(resetEmail.Token)),
+                NewPassword = "court"
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("NewPassword", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, email, password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Reset_token_cannot_be_used_twice()
+    {
+        using var client = factory.CreateClient();
+        var email = UniqueEmail("replay-reset");
+        await RegisterAsync(client, email, "ValidPassword123");
+        await client.PostAsJsonAsync(
+            "/api/auth/forgot-password",
+            new ForgotPasswordRequest { Email = email });
+        var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(
+            factory.EmailSender.Messages.Single(message => message.Email == email).Token));
+        var request = new ResetPasswordRequest
+        {
+            Email = email,
+            Token = token,
+            NewPassword = "NewPassword456"
+        };
+
+        var first = await client.PostAsJsonAsync("/api/auth/reset-password", request);
+        var replay = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequest { Email = email, Token = token, NewPassword = "OtherPassword789" });
+
+        Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, replay.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(client, email, "NewPassword456")).StatusCode);
     }
 
     [Fact]

@@ -1,25 +1,43 @@
-# Déploiement continu sur AWS : chaque push sur main construit l'image
-# de ce dépôt et la met en production. Logique commune dans GoodFoodTeam2/infra
+# Les tests et l’audit NuGet précèdent le déploiement de main. Logique de
+# déploiement commune dans GoodFoodTeam2/infra
 # (.github/workflows/deploy-service.yml).
 #
-# Déploiement manuel : Actions > Deploy > Run workflow, branche main.
+# Déploiement manuel : Actions > CI et déploiement > Run workflow, branche main.
 
-name: Deploy
+name: CI et déploiement
 
 on:
-  # Pas encore de CI dans ce dépôt : déploiement à chaque push sur main
   push:
-    branches: [main]
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Audit des dépendances NuGet
+        run: >-
+          dotnet restore GoodFood.Auth.sln -p:NuGetAudit=true -p:NuGetAuditMode=all
+          -p:NuGetAuditLevel=moderate '-warnaserror:NU1900;NU1902;NU1903;NU1904;NU1905'
+      - name: Tests Auth
+        run: dotnet test GoodFood.Auth.sln --no-restore --configuration Release
+
   deploy:
+    needs: validate
+    permissions:
+      contents: read
+      packages: write
     if: >-
-      github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     uses: GoodFoodTeam2/infra/.github/workflows/deploy-service.yml@main
     with:
       service: auth

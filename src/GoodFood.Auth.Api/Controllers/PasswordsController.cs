@@ -4,6 +4,7 @@ using GoodFood.Auth.Api.Contracts;
 using GoodFood.Auth.Api.Data;
 using GoodFood.Auth.Api.Email;
 using GoodFood.Auth.Api.Models;
+using GoodFood.Auth.Api.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -17,7 +18,7 @@ public sealed class PasswordsController(
     UserManager<ApplicationUser> userManager,
     AuthDbContext dbContext,
     IPasswordResetEmailSender emailSender,
-    TimeProvider timeProvider,
+    SessionService sessionService,
     ILogger<PasswordsController> logger) : ControllerBase
 {
     [HttpPost("forgot-password")]
@@ -84,19 +85,7 @@ public sealed class PasswordsController(
             return BadRequest(CreateValidationProblem(result));
         }
 
-        var now = timeProvider.GetUtcNow();
-        var activeSessions = await dbContext.RefreshSessions
-            .Where(session => session.UserId == user.Id
-                && session.RevokedAtUtc == null
-                && session.ExpiresAtUtc > now)
-            .ToListAsync(cancellationToken);
-
-        foreach (var session in activeSessions)
-        {
-            session.RevokedAtUtc = now;
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await sessionService.RevokeRefreshSessionsAsync(user.Id, cancellationToken);
 
         if (transaction is not null)
         {

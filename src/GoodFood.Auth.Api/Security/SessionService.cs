@@ -69,6 +69,23 @@ public sealed class SessionService(
         return true;
     }
 
+    public async Task RevokeRefreshSessionsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var activeSessions = await dbContext.RefreshSessions
+            .Where(session => session.UserId == userId
+                && session.RevokedAtUtc == null
+                && session.ExpiresAtUtc > now)
+            .ToListAsync(cancellationToken);
+
+        foreach (var session in activeSessions)
+        {
+            session.RevokedAtUtc = now;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<SessionTokens> CreateSessionAsync(
         ApplicationUser user,
         CancellationToken cancellationToken)

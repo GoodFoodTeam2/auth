@@ -97,6 +97,15 @@ dotnet build GoodFood.Auth.sln --no-restore
 dotnet test GoodFood.Auth.sln --no-build --no-restore
 ```
 
+La CI exécute les tests avec la couverture, hors migrations (`coverage.runsettings`), puis vérifie les seuils :
+
+```powershell
+dotnet test GoodFood.Auth.sln --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+python scripts/check-coverage.py (Get-ChildItem coverage -Recurse -Filter coverage.cobertura.xml).FullName 85 75
+```
+
+Seuils : 85 % des lignes et 75 % des branches. Les branches restantes sont des protections qu'une base en mémoire ne peut pas atteindre (transactions, règles Identity déjà filtrées par la validation des requêtes, migrations au démarrage).
+
 ## Santé et résilience (SCRUM-126)
 
 - `GET /v1/health`, sans jeton : `200` `{"status":"up","database":"up"}`, ou `503` si SQL
